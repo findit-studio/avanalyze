@@ -15,7 +15,7 @@ use crate::BodyPoseJoint;
 #[cfg(target_vendor = "apple")]
 use crate::ffi::{
   ImageSource, MAX_POSE_JOINTS, MAX_VISION_RESULTS_PER_FRAME, PoseBudget, PoseJoints,
-  ffi_nsstring_to_smolstr, guard_native, guard_vision_ffi, pose_bbox_from_joint_bounds,
+  ffi_nsstring_to_utf8bytes, guard_native, guard_vision_ffi, pose_bbox_from_joint_bounds,
   read_pose_joints, run_requests, sanitize_confidence, vision_point_to_normalized, vision_string,
 };
 use crate::{AnalyzeError, AppleVisionAnimalPoseOptions, BodyPoseDetection, PixelPlane};
@@ -170,7 +170,7 @@ impl AnimalPoser {
       let mut max_y = f32::NEG_INFINITY;
 
       for (joint_name, point) in pairs {
-        let Some(name) = ffi_nsstring_to_smolstr(&joint_name) else {
+        let Some(name) = ffi_nsstring_to_utf8bytes(&joint_name) else {
           continue;
         };
         if name.is_empty() {

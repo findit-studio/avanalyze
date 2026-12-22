@@ -15,14 +15,14 @@ use objc2_foundation::{NSArray, NSError, NSIndexSet, NSNotFound, NSString};
 #[cfg(target_vendor = "apple")]
 use objc2_vision::*;
 #[cfg(target_vendor = "apple")]
-use smol_str::SmolStr;
+use packvec::Utf8Bytes;
 
 use crate::{AnalyzeError, AppleVisionTextOptions, BoundingBox, PixelPlane};
 #[cfg(target_vendor = "apple")]
 use crate::{
   AnalyzeErrorKind, TextRecognitionLevel,
   ffi::{
-    ImageSource, MAX_VISION_RESULTS_PER_FRAME, ffi_nsstring_to_smolstr, guard_native,
+    ImageSource, MAX_VISION_RESULTS_PER_FRAME, ffi_nsstring_to_utf8bytes, guard_native,
     guard_vision_ffi, run_requests, sanitize_confidence, vision_rect_to_bbox,
   },
 };
@@ -339,11 +339,11 @@ impl TextRecognizer {
           break 'outer;
         }
         // Bound the candidate string at MAX_FFI_STRING_BYTES before
-        // routing through `to_smolstr` so a corrupted/adversarial
+        // routing through `to_utf8bytes` so a corrupted/adversarial
         // NSString length cannot drive the allocator into the abort
         // path.
         let raw_string = candidate.string();
-        let Some(text) = ffi_nsstring_to_smolstr(&raw_string) else {
+        let Some(text) = ffi_nsstring_to_utf8bytes(&raw_string) else {
           continue;
         };
         if text.len() < options.min_text_len() {
@@ -432,8 +432,8 @@ fn configure(
       // Through the bounded FFI-string helper, as `perform` reports an
       // NSError, so a pathological description cannot drive the
       // allocator into the abort path.
-      let description = ffi_nsstring_to_smolstr(&error.localizedDescription())
-        .unwrap_or_else(|| SmolStr::new_static("description elided"));
+      let description = ffi_nsstring_to_utf8bytes(&error.localizedDescription())
+        .unwrap_or_else(|| Utf8Bytes::from_static("description elided"));
       AnalyzeError::new(
         AnalyzeErrorKind::RequestFailed,
         format!(
@@ -442,10 +442,10 @@ fn configure(
         ),
       )
     })?;
-    let readable: Vec<SmolStr> = listed
+    let readable: Vec<Utf8Bytes> = listed
       .iter()
       .take(MAX_LISTED_LANGUAGES)
-      .filter_map(|tag| ffi_nsstring_to_smolstr(&tag))
+      .filter_map(|tag| ffi_nsstring_to_utf8bytes(&tag))
       .collect();
     if let Some(unread) = options
       .languages()

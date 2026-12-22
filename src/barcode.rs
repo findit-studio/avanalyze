@@ -8,7 +8,7 @@ use objc2_vision::*;
 
 #[cfg(target_vendor = "apple")]
 use crate::ffi::{
-  ImageSource, MAX_VISION_RESULTS_PER_FRAME, ffi_nsstring_to_smolstr, guard_native,
+  ImageSource, MAX_VISION_RESULTS_PER_FRAME, ffi_nsstring_to_utf8bytes, guard_native,
   guard_vision_ffi, run_requests, sanitize_confidence, vision_rect_to_bbox,
 };
 use crate::{AnalyzeError, AppleVisionBarcodeOptions, BoundingBox, PixelPlane};
@@ -194,14 +194,14 @@ impl BarcodeDetector {
 
       if let Some(payload) = unsafe { obs.payloadStringValue() } {
         // Bound the payload + symbology at MAX_FFI_STRING_BYTES.
-        let Some(s) = ffi_nsstring_to_smolstr(&payload) else {
+        let Some(s) = ffi_nsstring_to_utf8bytes(&payload) else {
           continue;
         };
         if s.len() >= opts.min_payload_len()
           && let Some(bbox) = vision_rect_to_bbox(unsafe { obs.boundingBox() }.standardize())
         {
           let raw_sym = unsafe { obs.symbology() };
-          let Some(symbology) = ffi_nsstring_to_smolstr(&raw_sym) else {
+          let Some(symbology) = ffi_nsstring_to_utf8bytes(&raw_sym) else {
             continue;
           };
           if let Ok(barcode) = B::try_new(&s, &symbology, confidence, bbox) {
