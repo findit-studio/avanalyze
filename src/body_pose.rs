@@ -11,9 +11,9 @@ use objc2_vision::*;
 #[cfg(target_vendor = "apple")]
 use crate::ffi::{
   ImageSource, MAX_POSE_JOINTS, MAX_VISION_RESULTS_PER_FRAME, PoseBudget, PoseJoints,
-  ffi_nsstring_to_smolstr, finite_f32, guard_native, guard_vision_ffi, pose_bbox_from_joint_bounds,
-  read_pose_joints, run_requests, sanitize_confidence, vision_point_to_normalized, vision_string,
-  vn_point3d_position,
+  ffi_nsstring_to_utf8bytes, finite_f32, guard_native, guard_vision_ffi,
+  pose_bbox_from_joint_bounds, read_pose_joints, run_requests, sanitize_confidence,
+  vision_point_to_normalized, vision_string, vn_point3d_position,
 };
 use crate::{AnalyzeError, AppleVisionBodyPoserOptions, BoundingBox, PixelPlane};
 // The revision roster is an Apple-only surface: this crate does not
@@ -406,7 +406,7 @@ impl BodyPoser {
       let mut max_y = f32::NEG_INFINITY;
 
       for (joint_name, point) in pairs {
-        let Some(name) = ffi_nsstring_to_smolstr(&joint_name) else {
+        let Some(name) = ffi_nsstring_to_utf8bytes(&joint_name) else {
           continue;
         };
         if name.is_empty() {
@@ -525,7 +525,7 @@ impl BodyPoser {
           let mut name_bytes: usize = 0;
 
           for (joint_name, point) in pairs {
-            let Some(name) = ffi_nsstring_to_smolstr(&joint_name) else {
+            let Some(name) = ffi_nsstring_to_utf8bytes(&joint_name) else {
               continue;
             };
             if name.is_empty() {

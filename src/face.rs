@@ -13,7 +13,7 @@ use objc2_foundation::NSArray;
 #[cfg(target_vendor = "apple")]
 use objc2_vision::*;
 #[cfg(target_vendor = "apple")]
-use smol_str::SmolStr;
+use packvec::Utf8Bytes;
 
 use crate::{AnalyzeError, AppleVisionFaceOptions, BoundingBox, PixelPlane};
 // The revision roster is an Apple-only surface: this crate does not
@@ -27,7 +27,7 @@ use crate::{
     landmark_region_points_complete,
   },
   ffi::{
-    ImageSource, MAX_VISION_RESULTS_PER_FRAME, Performed, ffi_nsstring_to_smolstr, finite_f32,
+    ImageSource, MAX_VISION_RESULTS_PER_FRAME, Performed, ffi_nsstring_to_utf8bytes, finite_f32,
     guard_native, guard_vision_ffi, perform, sanitize_confidence, vision_rect_to_bbox, with_image,
   },
 };
@@ -532,7 +532,7 @@ impl FaceDetector {
   ///
   /// Each kept face's `VNObservation.uuid` string is read here, once,
   /// and it is the only thing the annotating passes are matched on.
-  /// Reading it through [`ffi_nsstring_to_smolstr`] bounds it like every
+  /// Reading it through [`ffi_nsstring_to_utf8bytes`] bounds it like every
   /// other FFI string this crate accepts; a refusal there drops the face
   /// exactly as an unusable reading would, rather than seating it with
   /// an identity the engine cannot compare. A uuid string is 36 ASCII
@@ -560,7 +560,7 @@ impl FaceDetector {
       // The correspondence token. Read before anything else this face
       // would carry, so a face the engine could not identify never
       // becomes a seat an annotating pass could be asked to fill.
-      let Some(uuid) = ffi_nsstring_to_smolstr(&unsafe { obs.uuid() }.UUIDString()) else {
+      let Some(uuid) = ffi_nsstring_to_utf8bytes(&unsafe { obs.uuid() }.UUIDString()) else {
         continue;
       };
       let rect = unsafe { obs.boundingBox() }.standardize();
@@ -674,7 +674,7 @@ impl FaceDetector {
   ///
   /// The spine's uuids are collected once and handed to both readers:
   /// they are the only thing either pass is matched on, and neither
-  /// reader needs anything else the spine holds. `SmolStr` clones are
+  /// reader needs anything else the spine holds. `Utf8Bytes` clones are
   /// cheap, and the list is what [`spine_permutation`] compares
   /// against.
   ///
@@ -706,7 +706,7 @@ impl FaceDetector {
   /// minimum is positive — so conflating the two would silently drop
   /// every face in the frame rather than just their keypoints.
   fn read_annotations(&self, spine: &[SpineFace], options: &AppleVisionFaceOptions) -> Annotations {
-    let spine_uuids: Vec<SmolStr> = spine.iter().map(|face| face.uuid.clone()).collect();
+    let spine_uuids: Vec<Utf8Bytes> = spine.iter().map(|face| face.uuid.clone()).collect();
     Annotations {
       quality: guard_vision_ffi(
         "face capture quality",
@@ -722,7 +722,7 @@ impl FaceDetector {
   /// The capture-quality pass, reduced to one `Option<f32>` per spine
   /// face. `None` at a seat is a reading Vision did not usably provide
   /// — see [`sanitize_capture_quality`].
-  fn read_capture_quality(&self, spine_uuids: &[SmolStr]) -> Vec<Option<f32>> {
+  fn read_capture_quality(&self, spine_uuids: &[Utf8Bytes]) -> Vec<Option<f32>> {
     let Some(ordered) = results_in_spine_order(
       spine_uuids,
       unsafe { self.quality.results() },
@@ -764,7 +764,7 @@ impl FaceDetector {
   /// on the image, so the same frame yields the same faces every time.
   fn read_keypoints(
     &self,
-    spine_uuids: &[SmolStr],
+    spine_uuids: &[Utf8Bytes],
     options: &AppleVisionFaceOptions,
   ) -> Vec<Option<FaceKeypoints>> {
     let Some(ordered) = results_in_spine_order(
@@ -1064,7 +1064,7 @@ pub(crate) fn sanitize_capture_quality(raw: Option<f32>) -> Option<f32> {
 #[cfg(target_vendor = "apple")]
 struct SpineFace {
   observation: Retained<VNFaceObservation>,
-  uuid: SmolStr,
+  uuid: Utf8Bytes,
   rect: CGRect,
   confidence: f32,
   roll: Option<f32>,
@@ -1167,8 +1167,8 @@ fn absent_readings<T>(len: usize) -> Vec<Option<T>> {
 /// the wrong face costs correctness, and nothing downstream could tell.
 #[cfg(target_vendor = "apple")]
 pub(crate) fn spine_permutation(
-  spine_uuids: &[SmolStr],
-  result_uuids: &[SmolStr],
+  spine_uuids: &[Utf8Bytes],
+  result_uuids: &[Utf8Bytes],
 ) -> Option<Vec<usize>> {
   if spine_uuids.len() != result_uuids.len() {
     return None;
@@ -1216,7 +1216,7 @@ pub(crate) fn spine_permutation(
 /// wrongly fail-closed if a future Vision refines a box it re-examined.
 #[cfg(target_vendor = "apple")]
 fn results_in_spine_order(
-  spine_uuids: &[SmolStr],
+  spine_uuids: &[Utf8Bytes],
   results: Option<Retained<NSArray<VNFaceObservation>>>,
   pass: &'static str,
 ) -> Option<Vec<Retained<VNFaceObservation>>> {
@@ -1249,10 +1249,10 @@ fn results_in_spine_order(
   // turns that sighting into a refusal, and the same check catches an
   // under-enumeration, whose length lands below `limit`.
   let limit = spine_uuids.len();
-  let mut result_uuids: Vec<SmolStr> = Vec::with_capacity(limit);
+  let mut result_uuids: Vec<Utf8Bytes> = Vec::with_capacity(limit);
   let mut returned: Vec<Retained<VNFaceObservation>> = Vec::with_capacity(limit);
   for obs in results.iter().take(limit + 1) {
-    let Some(uuid) = ffi_nsstring_to_smolstr(&unsafe { obs.uuid() }.UUIDString()) else {
+    let Some(uuid) = ffi_nsstring_to_utf8bytes(&unsafe { obs.uuid() }.UUIDString()) else {
       #[cfg(feature = "tracing")]
       tracing::warn!(
         pass,

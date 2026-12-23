@@ -24,7 +24,7 @@ use objc2_core_graphics::{
 };
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 use objc2_vision::{VNRequest, VNSequenceRequestHandler};
-use smol_str::{SmolStr, ToSmolStr};
+use packvec::{ToUtf8Bytes, Utf8Bytes};
 
 use crate::{
   AnalyzeError, AnalyzeErrorKind, BoundingBox, PixelFormat, PixelPlane,
@@ -145,7 +145,7 @@ pub(crate) const MAX_POSE_JOINTS: usize = 256;
 pub(crate) const MAX_INPUT_IMAGE_BYTES: usize = 64 * 1024 * 1024;
 
 /// Upper bound on the byte length of an FFI-sourced `NSString`
-/// before we refuse to convert it to a Rust `SmolStr` / `String`.
+/// before we refuse to convert it to a Rust `Utf8Bytes` / `String`.
 /// Apple's Vision-emitted strings (OCR text, barcode payloads,
 /// classification identifiers, joint names) cap out in the low
 /// hundreds of bytes for realistic content; 4096 is a generous
@@ -633,7 +633,7 @@ pub(crate) fn collect_dictionary_pairs<K: Message, V: Message>(
   PoseJoints::Read(pairs)
 }
 
-/// Convert an FFI-sourced `NSString` to a Rust `SmolStr` after
+/// Convert an FFI-sourced `NSString` to a Rust `Utf8Bytes` after
 /// verifying its UTF-8 byte length is within
 /// [`MAX_FFI_STRING_BYTES`]. Returns `None` if the `NSString`'s
 /// reported byte length exceeds the bound; callers drop the
@@ -641,7 +641,7 @@ pub(crate) fn collect_dictionary_pairs<K: Message, V: Message>(
 /// classification label / joint name) rather than driving the
 /// allocator into the abort path. The length query is FFI but
 /// allocation-free.
-pub(crate) fn ffi_nsstring_to_smolstr(ns_str: &objc2_foundation::NSString) -> Option<SmolStr> {
+pub(crate) fn ffi_nsstring_to_utf8bytes(ns_str: &objc2_foundation::NSString) -> Option<Utf8Bytes> {
   // `NSStringEncoding` is a `usize` type alias (objc2_foundation
   // re-exports it from `objc2::ffi::NSUInteger = usize`).
   // `NSUTF8StringEncoding` is the documented value 4.
@@ -652,7 +652,7 @@ pub(crate) fn ffi_nsstring_to_smolstr(ns_str: &objc2_foundation::NSString) -> Op
   if utf8_len > MAX_FFI_STRING_BYTES {
     return None;
   }
-  Some(ns_str.to_smolstr())
+  Some(ns_str.to_utf8bytes())
 }
 
 /// Compute the effective per-extractor cap as
@@ -1508,7 +1508,7 @@ pub(crate) fn perform(
       // drive the allocator into the abort path while the worker
       // is already trying to report a failure.
       let raw = e.localizedDescription();
-      let message = ffi_nsstring_to_smolstr(&raw)
+      let message = ffi_nsstring_to_utf8bytes(&raw)
         .map(|m| Cow::Owned(String::from(m)))
         .unwrap_or(Cow::Borrowed(
           "apple-vision request failed (description elided)",

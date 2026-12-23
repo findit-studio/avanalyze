@@ -7,7 +7,7 @@ use objc2_foundation::NSArray;
 #[cfg(target_vendor = "apple")]
 use objc2_vision::*;
 #[cfg(target_vendor = "apple")]
-use smol_str::{SmolStr, StrExt};
+use packvec::{StrExt, Utf8Bytes};
 
 #[cfg(target_vendor = "apple")]
 use crate::PixelPlane;
@@ -16,7 +16,7 @@ use crate::{
   Aesthetics, Analysis, AnalyzeOptions, AppleVisionSaliencyOptions, Detection, Detections,
   DocumentSegment, HorizonInfo, SaliencyRegion, SubjectDetection,
   ffi::{
-    ImageSource, MAX_VISION_RESULTS_PER_FRAME, effective_results_cap, ffi_nsstring_to_smolstr,
+    ImageSource, MAX_VISION_RESULTS_PER_FRAME, effective_results_cap, ffi_nsstring_to_utf8bytes,
     finite_f32, guard_native, guard_vision_ffi, run_requests, sanitize_confidence,
     vision_point_to_normalized, vision_rect_to_bbox,
   },
@@ -388,7 +388,7 @@ impl VisionAnalyzer {
       };
 
       let identifier = unsafe { obs.identifier() };
-      let Some(label) = ffi_nsstring_to_smolstr(&identifier) else {
+      let Some(label) = ffi_nsstring_to_utf8bytes(&identifier) else {
         continue;
       };
       let label = normalize_classification_label(label);
@@ -460,7 +460,7 @@ impl VisionAnalyzer {
             continue;
           };
           let identifier = label.identifier();
-          let Some(id) = ffi_nsstring_to_smolstr(&identifier) else {
+          let Some(id) = ffi_nsstring_to_utf8bytes(&identifier) else {
             continue;
           };
           if !id.is_empty()
@@ -719,8 +719,8 @@ impl Revisions<VisionAnalyzerRevisions, 8> {
 }
 
 #[cfg(target_vendor = "apple")]
-fn normalize_classification_label(label: SmolStr) -> SmolStr {
-  label.trim().to_ascii_lowercase_smolstr()
+fn normalize_classification_label(label: Utf8Bytes) -> Utf8Bytes {
+  label.trim().to_ascii_lowercase_utf8bytes()
 }
 
 /// Non-macOS stub for [`VisionAnalyzer`]. Apple's Vision.framework is

@@ -3,7 +3,7 @@
 //! identity, and the 76→5-point reduction.
 
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use smol_str::SmolStr;
+use packvec::Utf8Bytes;
 
 use crate::{
   FaceKeypoints,
@@ -24,8 +24,8 @@ fn face_box() -> CGRect {
 
 /// Three uuid strings shaped like Vision's, distinct in their last
 /// character so a mis-seating is legible in a failure message.
-fn uuids(names: &[&str]) -> Vec<SmolStr> {
-  names.iter().map(|n| SmolStr::new(*n)).collect()
+fn uuids(names: &[&str]) -> Vec<Utf8Bytes> {
+  names.iter().map(|n| Utf8Bytes::copy_from_str(n)).collect()
 }
 
 const A: &str = "6B1E9C3A-0000-4000-8000-00000000000A";

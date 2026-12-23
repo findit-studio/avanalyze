@@ -32,11 +32,11 @@ tracing = ["dep:tracing"]
 
 [dependencies]
 serde = { version = "1", optional = true, features = ["derive"] }
-smol_str = "0.3"
 
 tracing = { version = "0.1", optional = true }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
+packvec = { version = "0.1", default-features = false, features = ["std"] }
 # `exception` pulls in `objc2-exception-helper`, enabling
 # `objc2::exception::catch` — the ONLY way to catch an Objective-C
 # `NSException` unwinding across the Vision FFI boundary. Rust's

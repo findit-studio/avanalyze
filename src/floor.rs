@@ -206,8 +206,8 @@
 //!
 //! | declared on | selectors | sent to, and where | introduced |
 //! |---|---|---|---|
-//! | `NSString` | `lengthOfBytesUsingEncoding:` | every string read from Vision, bounded by `ffi_nsstring_to_smolstr` (`ffi.rs`), and again inside `objc2`'s UTF-8 read below | unannotated |
-//! | `NSString` | `UTF8String` | the same strings, by `objc2`'s string read behind `to_smolstr()` (`ffi.rs`); and the barrier, to the in-flight exception's `name` and `reason` (`objc_cxx_barrier.mm`) | unannotated |
+//! | `NSString` | `lengthOfBytesUsingEncoding:` | every string read from Vision, bounded by `ffi_nsstring_to_utf8bytes` (`ffi.rs`), and again inside `objc2`'s UTF-8 read below | unannotated |
+//! | `NSString` | `UTF8String` | the same strings, by `objc2`'s string read behind `to_utf8bytes()` (`ffi.rs`); and the barrier, to the in-flight exception's `name` and `reason` (`objc_cxx_barrier.mm`) | unannotated |
 //! | `NSString` | `initWithBytes:length:encoding:` | the string `NSString::from_str` allocates (`text.rs`: languages and custom words) | unannotated |
 //! | `NSArray` | `count` | every results array Vision returns (`len`, `is_empty`: `face.rs`, `barcode.rs` and the other extractors) | unannotated |
 //! | `NSArray` | `initWithObjects:count:` | the array `NSArray::from_retained_slice` allocates (`ffi.rs`, `face.rs`, `text.rs`) | unannotated |
