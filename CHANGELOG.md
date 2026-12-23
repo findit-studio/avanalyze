@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 — 2026-12-23
+
+### Internal
+
+- **Internal string storage moves from `smol_str` to `packvec::Utf8Bytes`** (#45).
+  On Apple targets (`cfg(target_vendor = "apple")`), internal Objective-C /
+  Vision string buffers and test helpers use `packvec` 0.1 in place of
+  `smol_str`. No public API, error variant, serde representation, or native
+  shim ABI (`avanalyze_0_8_objc_simd_shim`) changes.
+
 ## 0.8.0 — 2026-10-23
 
 Two arrivals.
