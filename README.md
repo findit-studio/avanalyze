@@ -264,7 +264,7 @@ included), and the answer is kept for the process.
 - macOS 15, iOS 18, tvOS 18 or visionOS 2 (Vision.framework is Apple-only); see
   [System floor](#system-floor).
 - A working `objc2` toolchain (Xcode command-line tools).
-- Rust **1.95** or newer (edition 2024).
+- Rust **1.100** or newer (edition 2024).
 
 On every other target the `cfg(target_vendor = "apple")` gates drop the platform
 deps entirely and `analyze_keyframe` reports `AnalyzeErrorKind::Unsupported`, so
