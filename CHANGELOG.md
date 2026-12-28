@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.2 — 2026-12-28
 
 ### Internal
 
-- **`packvec` `0.2` → `0.3`.** Updates internal Apple-target `Utf8Bytes`
+- **`packvec` `0.2` → `0.3`** (#48). Updates internal Apple-target `Utf8Bytes`
   storage to `packvec` `0.3`. No public API, MSRV (`1.100`), or native shim
   ABI changes.
 
